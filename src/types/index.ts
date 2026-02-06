@@ -1,6 +1,9 @@
-// Re-export all types
+// === v1-active types ===
 export * from "./user";
 export * from "./project";
+
+// === v2: dormant type exports — kept active so dormant components still type-check ===
+// These types are just definitions (no runtime cost). Safe to keep exported.
 export * from "./idea";
 export * from "./analytics";
 export * from "./leaderboard";

@@ -1,106 +1,86 @@
-"use client";
+'use client'
 
-import { DollarSign, Users, Zap, Trophy, Sparkles } from "lucide-react";
-import {
-  ShipScoreCard,
-  StatCard,
-  StreakCounter,
-  ActivityFeed,
-  QuickActions,
-} from "@/components/dashboard";
-import { LeaderboardWidget } from "@/components/leaderboard";
-import { useAppStore, useProjectsStore } from "@/stores";
-import { mockAnalytics, mockLeaderboard } from "@/data";
+import { useState } from 'react'
+import { Plus } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { CreateProjectDialog } from '@/components/projects/create-project-dialog'
+import { ProjectCard } from '@/components/projects/project-card'
+import { StreakCounter } from '@/components/dashboard/streak-counter'
 
-export default function DashboardPage() {
-  const user = useAppStore((state) => state.user);
-  const projects = useProjectsStore((state) => state.projects) ?? [];
+// Mock data for now - will replace with Supabase queries
+const mockProjects = [
+  {
+    id: '1',
+    name: 'ImStillHere',
+    description: 'Daily check-ins for solo living',
+    status: 'building' as const,
+    url: 'https://imstillhere.xyz',
+    repo_url: 'https://github.com/user/imstillhere',
+    updated_at: new Date('2026-02-05'),
+  },
+  {
+    id: '2', 
+    name: 'AgentShield',
+    description: 'AI agent security scanner',
+    status: 'launched' as const,
+    url: 'https://agentshield.dev',
+    updated_at: new Date('2026-02-04'),
+  },
+]
 
-  // Calculate aggregate stats
-  const totalMRR = projects.reduce((sum, p) => sum + p.metrics.mrr, 0);
-  const totalUsers = projects.reduce((sum, p) => sum + p.metrics.users, 0);
-  const avgVelocity =
-    projects.length > 0
-      ? Math.round(
-          projects.reduce((sum, p) => sum + p.metrics.velocity, 0) /
-            projects.length
-        )
-      : 0;
-
-  // Get current user's leaderboard entry
-  const currentUserEntry = mockLeaderboard.find((e) => e.isCurrentUser);
+export default function Dashboard() {
+  const [createDialogOpen, setCreateDialogOpen] = useState(false)
 
   return (
     <div className="space-y-6">
-      {/* Page header */}
-      <div className="space-y-2">
-        <div className="flex items-center gap-2">
-          <Sparkles className="h-6 w-6 text-foreground" />
-          <h1 className="text-3xl font-bold text-foreground">
-            Welcome back, {user?.name.split(" ")[0]}
-          </h1>
+      {/* Header with Streak */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold">Dashboard</h1>
+          <p className="text-muted-foreground">Track what you ship. Share what you build.</p>
         </div>
-        <p className="text-muted-foreground text-lg">
-          Here&apos;s how your indie hacker journey is going.
-        </p>
+        <StreakCounter current={3} />
       </div>
 
-      {/* Stats row - Bento grid style */}
-      <div className="bento-grid">
-        <StatCard
-          title="Total MRR"
-          value={totalMRR}
-          icon={DollarSign}
-          format="currency"
-          trend={mockAnalytics.overview.avgGrowth}
-          accentColor="dark"
-        />
-        <StatCard
-          title="Total Users"
-          value={totalUsers}
-          icon={Users}
-          format="number"
-          trend={8.2}
-          accentColor="gray1"
-        />
-        <StatCard
-          title="Ship Velocity"
-          value={avgVelocity}
-          icon={Zap}
-          format="number"
-          trend={12.5}
-          accentColor="dark"
-        />
-        <StatCard
-          title="Global Rank"
-          value={user?.rank.position || 0}
-          icon={Trophy}
-          format="number"
-          trend={user?.rank.percentile ? -(100 - user.rank.percentile) / 10 : 0}
-          accentColor="gray2"
-        />
-      </div>
+      {/* Projects Section */}
+      <Card>
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <CardTitle>Projects</CardTitle>
+            <Button onClick={() => setCreateDialogOpen(true)}>
+              <Plus className="w-4 h-4 mr-2" />
+              Add Project
+            </Button>
+          </div>
+        </CardHeader>
+        <CardContent>
+          {mockProjects.length > 0 ? (
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+              {mockProjects.map((project) => (
+                <ProjectCard key={project.id} project={project} />
+              ))}
+            </div>
+          ) : (
+            <div className="text-center py-12">
+              <h3 className="text-lg font-medium mb-2">No projects yet</h3>
+              <p className="text-muted-foreground mb-4">
+                Create your first project to start shipping!
+              </p>
+              <Button onClick={() => setCreateDialogOpen(true)}>
+                <Plus className="w-4 h-4 mr-2" />
+                Create Project
+              </Button>
+            </div>
+          )}
+        </CardContent>
+      </Card>
 
-      {/* Main content grid */}
-      <div className="grid gap-6 lg:grid-cols-3">
-        {/* Left column - Ship Score, Streak, and Leaderboard */}
-        <div className="space-y-6 lg:col-span-2">
-          <ShipScoreCard />
-          <StreakCounter />
-
-          {/* Leaderboard Widget */}
-          <LeaderboardWidget
-            entries={mockLeaderboard}
-            currentUserEntry={currentUserEntry}
-          />
-        </div>
-
-        {/* Right column - Activity and Actions */}
-        <div className="space-y-6">
-          <QuickActions />
-          <ActivityFeed />
-        </div>
-      </div>
+      {/* Create Project Dialog */}
+      <CreateProjectDialog 
+        open={createDialogOpen}
+        onOpenChange={setCreateDialogOpen}
+      />
     </div>
-  );
+  )
 }

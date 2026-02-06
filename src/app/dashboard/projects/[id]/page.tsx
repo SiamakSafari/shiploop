@@ -1,179 +1,180 @@
-"use client";
+'use client'
 
-import { use } from "react";
-import Link from "next/link";
-import { ArrowLeft, ExternalLink, Edit } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Progress } from "@/components/ui/progress";
-import { MilestoneTracker } from "@/components/projects";
-import { PlatformChecklist } from "@/components/launch-hub";
-import { useProjectsStore } from "@/stores";
-import { cn, formatCurrency, formatRelativeTime, getPlatformDisplayName } from "@/lib/utils";
-import { ProjectStatus, LaunchPlatform } from "@/types";
+import { useState } from 'react'
+import { ArrowLeft, ExternalLink, Github, Settings } from 'lucide-react'
+import Link from 'next/link'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Badge } from '@/components/ui/badge'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { ShipLogForm } from '@/components/shiplog/ship-log-form'
+import { ShipLogEntry } from '@/components/shiplog/ship-log-entry'
+import { ChecklistList } from '@/components/checklist/checklist-list'
 
-const statusConfig: Record<ProjectStatus, { label: string; color: string }> = {
-  idea: { label: "Idea", color: "bg-gray-500" },
-  validating: { label: "Validating", color: "bg-yellow-500" },
-  building: { label: "Building", color: "bg-blue-500" },
-  live: { label: "Live", color: "bg-green-500" },
-  paused: { label: "Paused", color: "bg-orange-500" },
-};
-
-interface ProjectDetailPageProps {
-  params: Promise<{ id: string }>;
+interface PageProps {
+  params: { id: string }
 }
 
-export default function ProjectDetailPage({ params }: ProjectDetailPageProps) {
-  const { id } = use(params);
-  const { projects, toggleMilestone, updateChecklistItem } = useProjectsStore();
-  const project = projects.find((p) => p.id === id);
+// Mock data - will replace with Supabase queries
+const mockProject = {
+  id: '1',
+  name: 'ImStillHere',
+  description: 'Daily check-ins for solo living. Simple peace of mind for people who live alone.',
+  status: 'building' as const,
+  url: 'https://imstillhere.xyz',
+  repo_url: 'https://github.com/user/imstillhere',
+  is_public: true,
+  created_at: new Date('2026-01-15'),
+  updated_at: new Date('2026-02-05'),
+}
 
-  if (!project) {
-    return (
-      <div className="flex flex-col items-center justify-center py-20">
-        <h2 className="text-xl font-semibold">Project Not Found</h2>
-        <p className="mt-2 text-muted-foreground">
-          The project you&apos;re looking for doesn&apos;t exist.
-        </p>
-        <Button asChild className="mt-4">
-          <Link href="/projects">Back to Projects</Link>
-        </Button>
-      </div>
-    );
-  }
+const mockShipLogs = [
+  {
+    id: '1',
+    content: 'Added push notifications for daily check-ins. iOS and Android both working. Testing with 5 beta users.',
+    created_at: new Date('2026-02-05T10:30:00'),
+  },
+  {
+    id: '2', 
+    content: 'Built the main dashboard. Clean, simple design. One-tap check-in working perfectly.',
+    created_at: new Date('2026-02-04T14:22:00'),
+  },
+  {
+    id: '3',
+    content: 'Set up Supabase backend. User auth, database schema, and RLS policies all configured.',
+    created_at: new Date('2026-02-03T16:45:00'),
+  },
+]
 
-  const status = statusConfig[project.status];
-  const completedMilestones = project.milestones.filter((m) => m.completed).length;
-  const totalMilestones = project.milestones.length;
-  const progress = totalMilestones > 0 ? (completedMilestones / totalMilestones) * 100 : 0;
+const mockChecklist = [
+  { id: '1', label: 'Landing page live', is_completed: true, is_default: true },
+  { id: '2', label: 'Auth / user accounts working', is_completed: true, is_default: true },
+  { id: '3', label: 'Core feature functional', is_completed: true, is_default: true },
+  { id: '4', label: 'Payments integrated', is_completed: false, is_default: true },
+  { id: '5', label: 'Analytics installed', is_completed: false, is_default: true },
+  { id: '6', label: 'Privacy policy & terms', is_completed: false, is_default: true },
+  { id: '7', label: 'Social meta tags / OG image', is_completed: false, is_default: true },
+  { id: '8', label: 'Product Hunt listing', is_completed: false, is_default: true },
+  { id: '9', label: 'Launch tweet drafted', is_completed: false, is_default: true },
+  { id: '10', label: 'Shared in 3+ communities', is_completed: false, is_default: true },
+]
 
-  const handleToggleChecklist = (platform: LaunchPlatform, itemId: string) => {
-    updateChecklistItem(project.id, platform, itemId);
-  };
+const statusConfig = {
+  idea: { emoji: '💡', label: 'Idea', variant: 'secondary' as const },
+  building: { emoji: '🔨', label: 'Building', variant: 'default' as const },
+  launched: { emoji: '🚀', label: 'Launched', variant: 'default' as const },
+  growing: { emoji: '📈', label: 'Growing', variant: 'default' as const },
+  dead: { emoji: '💀', label: 'Dead', variant: 'destructive' as const },
+}
+
+export default function ProjectDetailPage({ params }: PageProps) {
+  const statusInfo = statusConfig[mockProject.status]
 
   return (
     <div className="space-y-6">
-      {/* Back button and header */}
+      {/* Header */}
       <div className="flex items-center gap-4">
-        <Button variant="ghost" size="icon" asChild>
-          <Link href="/projects">
-            <ArrowLeft className="h-4 w-4" />
+        <Button variant="ghost" size="sm" asChild>
+          <Link href="/dashboard">
+            <ArrowLeft className="w-4 h-4 mr-2" />
+            Back to Dashboard
           </Link>
         </Button>
-        <div className="flex-1">
-          <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-bold">{project.name}</h1>
-            {project.url && (
-              <a
-                href={project.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-muted-foreground hover:text-foreground"
-              >
-                <ExternalLink className="h-4 w-4" />
-              </a>
-            )}
-            <Badge variant="secondary" className={cn("text-xs", status.color)}>
-              {status.label}
-            </Badge>
-          </div>
-          <p className="text-muted-foreground">{project.description}</p>
-        </div>
-        <Button variant="outline" className="gap-2">
-          <Edit className="h-4 w-4" />
-          Edit
-        </Button>
       </div>
 
-      {/* Stats cards */}
-      <div className="grid gap-4 sm:grid-cols-4">
-        <Card>
-          <CardContent className="p-4">
-            <p className="text-sm text-muted-foreground">MRR</p>
-            <p className={cn("text-2xl font-bold", project.metrics.mrr > 0 && "text-green-500")}>
-              {formatCurrency(project.metrics.mrr)}
-            </p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4">
-            <p className="text-sm text-muted-foreground">Users</p>
-            <p className="text-2xl font-bold">{project.metrics.users}</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4">
-            <p className="text-sm text-muted-foreground">Ship Velocity</p>
-            <p className="text-2xl font-bold">{project.metrics.velocity}/wk</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4">
-            <p className="text-sm text-muted-foreground">Growth</p>
-            <p className={cn("text-2xl font-bold", project.metrics.growth > 0 && "text-green-500")}>
-              {project.metrics.growth > 0 ? "+" : ""}
-              {project.metrics.growth}%
-            </p>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Progress overview */}
+      {/* Project Info */}
       <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-base">Overall Progress</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-2">
-          <div className="flex justify-between text-sm">
-            <span className="text-muted-foreground">
-              {completedMilestones} of {totalMilestones} milestones completed
-            </span>
-            <span className="font-medium">{Math.round(progress)}%</span>
+        <CardHeader>
+          <div className="flex items-start justify-between">
+            <div className="space-y-2">
+              <div className="flex items-center gap-3">
+                <h1 className="text-2xl font-bold">{mockProject.name}</h1>
+                <Badge variant={statusInfo.variant}>
+                  {statusInfo.emoji} {statusInfo.label}
+                </Badge>
+                {mockProject.is_public && (
+                  <Badge variant="outline">Public</Badge>
+                )}
+              </div>
+              {mockProject.description && (
+                <p className="text-muted-foreground max-w-2xl">
+                  {mockProject.description}
+                </p>
+              )}
+            </div>
+            <Button variant="outline" size="sm">
+              <Settings className="w-4 h-4 mr-2" />
+              Settings
+            </Button>
           </div>
-          <Progress value={progress} className="h-2" />
-          <p className="text-xs text-muted-foreground">
-            Last updated {formatRelativeTime(project.updatedAt)}
-          </p>
+        </CardHeader>
+        <CardContent>
+          <div className="flex items-center gap-4">
+            {mockProject.url && (
+              <Button variant="outline" size="sm" asChild>
+                <a href={mockProject.url} target="_blank" rel="noopener noreferrer">
+                  <ExternalLink className="w-4 h-4 mr-2" />
+                  Live Site
+                </a>
+              </Button>
+            )}
+            {mockProject.repo_url && (
+              <Button variant="outline" size="sm" asChild>
+                <a href={mockProject.repo_url} target="_blank" rel="noopener noreferrer">
+                  <Github className="w-4 h-4 mr-2" />
+                  Repository
+                </a>
+              </Button>
+            )}
+          </div>
         </CardContent>
       </Card>
 
-      {/* Milestones and Launch Status */}
-      <div className="grid gap-6 lg:grid-cols-2">
-        <MilestoneTracker
-          milestones={project.milestones}
-          onToggle={(milestoneId) => toggleMilestone(project.id, milestoneId)}
-        />
+      {/* Ship Log & Checklist Tabs */}
+      <Tabs defaultValue="shiplog" className="space-y-4">
+        <TabsList>
+          <TabsTrigger value="shiplog">Ship Log</TabsTrigger>
+          <TabsTrigger value="checklist">Launch Checklist</TabsTrigger>
+        </TabsList>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Launch Preparation</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {project.launchPlatforms.map((platform) => (
-              <div key={platform.platform} className="space-y-2">
-                <div className="flex items-center justify-between text-sm">
-                  <span>{getPlatformDisplayName(platform.platform)}</span>
-                  <span
-                    className={cn(
-                      "font-medium",
-                      platform.progress >= 100
-                        ? "text-green-500"
-                        : platform.progress > 0
-                        ? "text-yellow-500"
-                        : "text-muted-foreground"
-                    )}
-                  >
-                    {platform.progress}%
-                  </span>
-                </div>
-                <Progress value={platform.progress} className="h-1.5" />
-              </div>
-            ))}
-          </CardContent>
-        </Card>
-      </div>
+        <TabsContent value="shiplog" className="space-y-4">
+          {/* Ship Log Form */}
+          <Card>
+            <CardHeader>
+              <CardTitle>What did you ship today?</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ShipLogForm projectId={mockProject.id} />
+            </CardContent>
+          </Card>
+
+          {/* Ship Log Entries */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Recent Updates</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {mockShipLogs.map((entry) => (
+                <ShipLogEntry key={entry.id} entry={entry} />
+              ))}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="checklist">
+          <Card>
+            <CardHeader>
+              <CardTitle>Launch Checklist</CardTitle>
+              <p className="text-sm text-muted-foreground">
+                Track your progress toward launch
+              </p>
+            </CardHeader>
+            <CardContent>
+              <ChecklistList items={mockChecklist} projectId={mockProject.id} />
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
     </div>
-  );
+  )
 }
