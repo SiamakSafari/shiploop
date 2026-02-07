@@ -18,6 +18,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { useUser } from '@/hooks/use-user'
+import { useProjects } from '@/hooks/use-projects'
+import { toast } from 'sonner'
 
 interface CreateProjectDialogProps {
   open: boolean
@@ -32,13 +35,31 @@ export function CreateProjectDialog({ open, onOpenChange }: CreateProjectDialogP
     url: '',
     repo_url: '',
   })
+  const [loading, setLoading] = useState(false)
+
+  const { user } = useUser()
+  const { createProject } = useProjects(user?.id)
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     
+    if (!user) {
+      toast.error('You must be logged in to create a project')
+      return
+    }
+
+    setLoading(true)
+    
     try {
-      // TODO: Replace with actual Supabase mutation
-      console.log('Creating project:', formData)
+      await createProject({
+        name: formData.name,
+        description: formData.description || null,
+        status: formData.status,
+        url: formData.url || null,
+        repo_url: formData.repo_url || null,
+      })
+
+      toast.success('Project created successfully!')
       
       // Reset form
       setFormData({
@@ -52,6 +73,9 @@ export function CreateProjectDialog({ open, onOpenChange }: CreateProjectDialogP
       onOpenChange(false)
     } catch (error) {
       console.error('Failed to create project:', error)
+      toast.error('Failed to create project')
+    } finally {
+      setLoading(false)
     }
   }
 
@@ -137,10 +161,17 @@ export function CreateProjectDialog({ open, onOpenChange }: CreateProjectDialogP
           </div>
 
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+            <Button 
+              type="button" 
+              variant="outline" 
+              onClick={() => onOpenChange(false)}
+              disabled={loading}
+            >
               Cancel
             </Button>
-            <Button type="submit">Create Project</Button>
+            <Button type="submit" disabled={loading}>
+              {loading ? 'Creating...' : 'Create Project'}
+            </Button>
           </DialogFooter>
         </form>
       </DialogContent>

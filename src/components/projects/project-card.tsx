@@ -14,7 +14,7 @@ interface Project {
   status: 'idea' | 'building' | 'launched' | 'growing' | 'dead'
   url?: string
   repo_url?: string
-  updated_at: Date
+  updated_at: string
 }
 
 interface ProjectCardProps {
@@ -77,7 +77,7 @@ export function ProjectCard({ project }: ProjectCardProps) {
         
         {/* Last updated */}
         <div className="text-xs text-muted-foreground">
-          Last updated {formatDistanceToNow(project.updated_at)} ago
+          Last updated {formatDistanceToNow(new Date(project.updated_at))} ago
         </div>
       </CardContent>
     </Card>

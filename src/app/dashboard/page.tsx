@@ -7,30 +7,45 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { CreateProjectDialog } from '@/components/projects/create-project-dialog'
 import { ProjectCard } from '@/components/projects/project-card'
 import { StreakCounter } from '@/components/dashboard/streak-counter'
-
-// Mock data for now - will replace with Supabase queries
-const mockProjects = [
-  {
-    id: '1',
-    name: 'ImStillHere',
-    description: 'Daily check-ins for solo living',
-    status: 'building' as const,
-    url: 'https://imstillhere.xyz',
-    repo_url: 'https://github.com/user/imstillhere',
-    updated_at: new Date('2026-02-05'),
-  },
-  {
-    id: '2', 
-    name: 'AgentShield',
-    description: 'AI agent security scanner',
-    status: 'launched' as const,
-    url: 'https://agentshield.dev',
-    updated_at: new Date('2026-02-04'),
-  },
-]
+import { useUser } from '@/hooks/use-user'
+import { useProjects } from '@/hooks/use-projects'
+import { Skeleton } from '@/components/ui/skeleton'
 
 export default function Dashboard() {
   const [createDialogOpen, setCreateDialogOpen] = useState(false)
+  const { user, profile, loading: userLoading } = useUser()
+  const { projects, loading: projectsLoading, error } = useProjects(user?.id)
+
+  const loading = userLoading || projectsLoading
+
+  if (userLoading) {
+    return (
+      <div className="space-y-6">
+        <div className="flex items-center justify-between">
+          <div>
+            <Skeleton className="h-8 w-48" />
+            <Skeleton className="h-5 w-64 mt-2" />
+          </div>
+          <Skeleton className="h-16 w-32" />
+        </div>
+        <Card>
+          <CardHeader>
+            <div className="flex items-center justify-between">
+              <Skeleton className="h-6 w-24" />
+              <Skeleton className="h-10 w-32" />
+            </div>
+          </CardHeader>
+          <CardContent>
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+              {[1, 2, 3].map((i) => (
+                <Skeleton key={i} className="h-32 w-full" />
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-6">
@@ -40,7 +55,7 @@ export default function Dashboard() {
           <h1 className="text-3xl font-bold">Dashboard</h1>
           <p className="text-muted-foreground">Track what you ship. Share what you build.</p>
         </div>
-        <StreakCounter current={3} />
+        <StreakCounter current={profile?.streak_current || 0} />
       </div>
 
       {/* Projects Section */}
@@ -55,9 +70,22 @@ export default function Dashboard() {
           </div>
         </CardHeader>
         <CardContent>
-          {mockProjects.length > 0 ? (
+          {error ? (
+            <div className="text-center py-12">
+              <p className="text-red-600 mb-4">Error loading projects: {error}</p>
+              <Button variant="outline" onClick={() => window.location.reload()}>
+                Try Again
+              </Button>
+            </div>
+          ) : projectsLoading ? (
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-              {mockProjects.map((project) => (
+              {[1, 2, 3].map((i) => (
+                <Skeleton key={i} className="h-32 w-full" />
+              ))}
+            </div>
+          ) : projects.length > 0 ? (
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+              {projects.map((project) => (
                 <ProjectCard key={project.id} project={project} />
               ))}
             </div>

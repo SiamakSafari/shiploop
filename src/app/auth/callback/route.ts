@@ -22,7 +22,7 @@ export async function GET(request: Request) {
           .single();
 
         if (!existingProfile) {
-          // Create profile for OAuth user
+          // Create profile for OAuth user - matching v1 schema
           const username = user.user_metadata?.user_name ||
             user.user_metadata?.preferred_username ||
             user.email?.split("@")[0] ||
@@ -30,32 +30,16 @@ export async function GET(request: Request) {
 
           await supabase.from("profiles").insert({
             id: user.id,
-            email: user.email!,
             username: username.toLowerCase(),
-            name: user.user_metadata?.full_name || user.user_metadata?.name || username,
+            display_name: user.user_metadata?.full_name || user.user_metadata?.name || username,
             avatar_url: user.user_metadata?.avatar_url || null,
-          });
-
-          // Initialize ship score
-          await supabase.from("ship_scores").insert({
-            user_id: user.id,
-            total: 0,
-            commits: 0,
-            launches: 0,
-            revenue: 0,
-            growth: 0,
-            current_streak: 0,
-            longest_streak: 0,
-            is_on_fire: false,
-          });
-
-          // Initialize global rank
-          await supabase.from("global_ranks").insert({
-            user_id: user.id,
-            position: 0,
-            total_users: 0,
-            percentile: 100,
-            tier: "bronze",
+            bio: null,
+            twitter_handle: null,
+            github_handle: user.user_metadata?.user_name || null,
+            website_url: null,
+            plan: 'free',
+            streak_current: 0,
+            streak_last_date: null,
           });
         }
       }

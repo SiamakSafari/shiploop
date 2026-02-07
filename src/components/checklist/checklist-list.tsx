@@ -5,32 +5,31 @@ import { Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Checkbox } from '@/components/ui/checkbox'
-
-interface ChecklistItem {
-  id: string
-  label: string
-  is_completed: boolean
-  is_default: boolean
-}
+import { useChecklist } from '@/hooks/use-checklist'
+import { toast } from 'sonner'
+import type { V1ChecklistItemRow } from '@/types/database-v1.types'
 
 interface ChecklistListProps {
-  items: ChecklistItem[]
+  items: V1ChecklistItemRow[]
   projectId: string
 }
 
 export function ChecklistList({ items, projectId }: ChecklistListProps) {
   const [newItemLabel, setNewItemLabel] = useState('')
   const [isAdding, setIsAdding] = useState(false)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+
+  const { toggleItem, addItem } = useChecklist(projectId)
 
   const completedCount = items.filter(item => item.is_completed).length
   const progressPercentage = items.length > 0 ? (completedCount / items.length) * 100 : 0
 
   const handleToggleItem = async (itemId: string, completed: boolean) => {
     try {
-      // TODO: Replace with actual Supabase mutation
-      console.log('Toggling checklist item:', { itemId, completed })
+      await toggleItem(itemId, completed)
     } catch (error) {
       console.error('Failed to update checklist item:', error)
+      toast.error('Failed to update checklist item')
     }
   }
 
@@ -38,14 +37,19 @@ export function ChecklistList({ items, projectId }: ChecklistListProps) {
     e.preventDefault()
     if (!newItemLabel.trim()) return
 
+    setIsSubmitting(true)
+
     try {
-      // TODO: Replace with actual Supabase mutation
-      console.log('Adding checklist item:', { projectId, label: newItemLabel })
+      await addItem(newItemLabel.trim())
+      toast.success('Checklist item added!')
       
       setNewItemLabel('')
       setIsAdding(false)
     } catch (error) {
       console.error('Failed to add checklist item:', error)
+      toast.error('Failed to add checklist item')
+    } finally {
+      setIsSubmitting(false)
     }
   }
 
@@ -96,13 +100,20 @@ export function ChecklistList({ items, projectId }: ChecklistListProps) {
             placeholder="Add custom checklist item..."
             className="flex-1"
             autoFocus
+            disabled={isSubmitting}
           />
-          <Button type="submit" size="sm">Add</Button>
+          <Button type="submit" size="sm" disabled={isSubmitting || !newItemLabel.trim()}>
+            {isSubmitting ? 'Adding...' : 'Add'}
+          </Button>
           <Button 
             type="button" 
             size="sm" 
             variant="ghost"
-            onClick={() => setIsAdding(false)}
+            onClick={() => {
+              setIsAdding(false)
+              setNewItemLabel('')
+            }}
+            disabled={isSubmitting}
           >
             Cancel
           </Button>

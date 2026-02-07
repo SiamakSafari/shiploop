@@ -1,5 +1,7 @@
 'use client'
 
+import { useEffect } from 'react'
+import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
@@ -11,20 +13,60 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-
-// Mock user - will replace with real auth
-const mockUser = {
-  id: '1',
-  username: 'siamak',
-  display_name: 'Siamak',
-  avatar_url: 'https://github.com/siamak.png',
-}
+import { Skeleton } from '@/components/ui/skeleton'
+import { useUser } from '@/hooks/use-user'
 
 export default function DashboardLayout({
   children,
 }: {
   children: React.ReactNode
 }) {
+  const { user, profile, loading, signOut } = useUser()
+  const router = useRouter()
+
+  useEffect(() => {
+    if (!loading && !user) {
+      router.push('/login')
+    }
+  }, [user, loading, router])
+
+  const handleSignOut = async () => {
+    try {
+      await signOut()
+      router.push('/')
+    } catch (error) {
+      console.error('Sign out failed:', error)
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gray-50">
+        <header className="bg-white border-b sticky top-0 z-50">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="flex justify-between items-center h-16">
+              <Skeleton className="h-6 w-24" />
+              <div className="flex items-center gap-6">
+                <Skeleton className="h-4 w-16" />
+                <Skeleton className="h-4 w-20" />
+              </div>
+              <Skeleton className="h-8 w-8 rounded-full" />
+            </div>
+          </div>
+        </header>
+        <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          <div className="space-y-6">
+            <Skeleton className="h-8 w-48" />
+            <Skeleton className="h-48 w-full" />
+          </div>
+        </main>
+      </div>
+    )
+  }
+
+  if (!user || !profile) {
+    return null // Will redirect to login
+  }
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Simple Header */}
@@ -45,7 +87,7 @@ export default function DashboardLayout({
                 Dashboard
               </Link>
               <Link 
-                href={`/u/${mockUser.username}`}
+                href={`/u/${profile.username}`}
                 className="text-sm font-medium hover:text-orange-600 transition-colors"
               >
                 Public Profile
@@ -57,9 +99,9 @@ export default function DashboardLayout({
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" className="relative h-8 w-8 rounded-full">
                   <Avatar className="h-8 w-8">
-                    <AvatarImage src={mockUser.avatar_url} alt={mockUser.display_name} />
+                    <AvatarImage src={profile.avatar_url || undefined} alt={profile.display_name || profile.username} />
                     <AvatarFallback>
-                      {mockUser.display_name?.slice(0, 2).toUpperCase() || 'U'}
+                      {profile.display_name?.slice(0, 2).toUpperCase() || profile.username.slice(0, 2).toUpperCase()}
                     </AvatarFallback>
                   </Avatar>
                 </Button>
@@ -67,9 +109,9 @@ export default function DashboardLayout({
               <DropdownMenuContent className="w-56" align="end" forceMount>
                 <DropdownMenuLabel className="font-normal">
                   <div className="flex flex-col space-y-1">
-                    <p className="text-sm font-medium">{mockUser.display_name}</p>
+                    <p className="text-sm font-medium">{profile.display_name || profile.username}</p>
                     <p className="text-xs text-muted-foreground">
-                      @{mockUser.username}
+                      @{profile.username}
                     </p>
                   </div>
                 </DropdownMenuLabel>
@@ -78,10 +120,10 @@ export default function DashboardLayout({
                   <Link href="/dashboard/settings">Settings</Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
-                  <Link href={`/u/${mockUser.username}`}>View Public Profile</Link>
+                  <Link href={`/u/${profile.username}`}>View Public Profile</Link>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem className="text-red-600">
+                <DropdownMenuItem className="text-red-600 cursor-pointer" onClick={handleSignOut}>
                   Sign out
                 </DropdownMenuItem>
               </DropdownMenuContent>
